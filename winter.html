@@ -158,7 +158,7 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 74px;
+    height: 70px;
     z-index: 60;
     pointer-events: none;
     overflow: hidden;
@@ -166,7 +166,7 @@
   }
   .fairy-lights-wrap svg {
     width: 100%;
-    height: 74px;
+    height: 70px;
     display: block;
     overflow: visible;
   }
@@ -538,12 +538,12 @@
     z-index: 10;
     max-width: 1220px;
     margin: 0 auto;
-    padding: 78px 20px 104px;
+    padding: 84px 20px 104px;
   }
 
   .ribbon-nav {
     position: sticky;
-    top: 58px;
+    top: 72px;
     z-index: 40;
     display: flex;
     align-items: center;
@@ -1305,10 +1305,8 @@
      Chapter 3：冬日横线信笺 + 红色印章签收
      ========================================================= */
   .letter-sheet {
-    padding: 34px 36px 32px 54px;
-    background:
-      linear-gradient(90deg, transparent 38px, var(--margin-rule) 38px, var(--margin-rule) 40px, transparent 40px),
-      repeating-linear-gradient(to bottom, #FFFDF7 0 35px, var(--line-rule) 35px 36px);
+    padding: 44px 36px 32px 54px;
+    background: linear-gradient(90deg, transparent 38px, var(--margin-rule) 38px, var(--margin-rule) 40px, transparent 40px);
     background-color: #FFFDF7;
     color: #2B1816;
     border: 1.5px solid var(--card-border);
@@ -1348,6 +1346,8 @@
     color: #2B1816;
     white-space: pre-wrap;
     margin: 0;
+    background: repeating-linear-gradient(to bottom, transparent 0 35px, var(--line-rule) 35px 36px);
+    background-position: 0 3px;
   }
   .letter-sign {
     margin-top: 22px;
@@ -1804,9 +1804,9 @@
   .letter-paperclip {
     position: absolute;
     top: -12px;
-    left: 26px;
-    width: 34px;
-    height: 62px;
+    left: 10px;
+    width: 24px;
+    height: 42px;
     pointer-events: none;
     z-index: 4;
     filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.22));
@@ -1866,7 +1866,8 @@
       padding: 66px 14px 96px;
     }
     .ribbon-nav {
-      top: 46px;
+      position: relative;
+      top: auto;
       padding: 9px 12px;
     }
     .nav-jumps {
@@ -1880,14 +1881,15 @@
       transform: none;
     }
     .letter-sheet {
-      padding: 24px 18px 24px 28px;
-      background:
-        linear-gradient(90deg, transparent 18px, var(--margin-rule) 18px, var(--margin-rule) 20px, transparent 20px),
-        repeating-linear-gradient(to bottom, #FFFDF7 0 33px, var(--line-rule) 33px 34px);
+      padding: 38px 18px 24px 28px;
+      background: linear-gradient(90deg, transparent 18px, var(--margin-rule) 18px, var(--margin-rule) 20px, transparent 20px);
+      background-color: #FFFDF7;
     }
     .letter-body-text {
       font-size: 17px;
       line-height: 34px;
+      background: repeating-linear-gradient(to bottom, transparent 0 33px, var(--line-rule) 33px 34px);
+      background-position: 0 2px;
     }
     .field-row-2 {
       grid-template-columns: 1fr;
@@ -1924,11 +1926,11 @@
   "customAudioData": "",
   "customAudioName": "",
   "defaultWishes": [
-    "平安顺遂 ✨",
-    "年年有你 ❤️",
-    "暴富不秃 🍊",
-    "一起看海 🌊",
-    "永远热忱 🌟"
+    "平安顺遂",
+    "年年有你",
+    "万事胜意",
+    "一起看海",
+    "永远热忱"
   ],
   "letterHeading": "写给在冬天相遇的你：",
   "letterText": "外面又飘起碎雪的时候，我突然想起去年十二月我们在路灯下分吃的那半块烤红薯。\n\n这一年里，有加班到深夜才熄灭的楼道灯，也有周末睡到中午才拉开的窗帘；有风吹乱头发的傍晚，也有端起热饮时突然觉得“真好啊”的瞬间。\n\n新的一年就要来了，希望这棵树上的每一盏灯、待会儿升空的每一朵烟花，都能替我把好心情提前存进你的口袋里。\n\n2027，继续一起去吃很多顿热腾腾的晚饭吧。",
@@ -2785,7 +2787,7 @@
     const svg = document.getElementById('fairyLightsSvg');
     if (!svg) return;
     const W = Math.max(320, Math.round(window.innerWidth || 1200));
-    const H = W <= 720 ? 60 : 74;
+    const H = W <= 720 ? 60 : 70;
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
 
     const palette = [
@@ -3857,9 +3859,10 @@
     ctx.clearRect(0, 0, stageW, stageH);
 
     const cx = stageW * 0.5;
-    const baseY = stageH * 0.84;
-    const treeH = Math.min(stageH * 0.67, 368);
-    const treeRad = Math.min(stageW * 0.27, 152);
+    const isNarrow = stageW < 420;
+    const baseY = isNarrow ? stageH * 0.77 : stageH * 0.84;
+    const treeH = isNarrow ? Math.min(stageH * 0.58, 280) : Math.min(stageH * 0.67, 368);
+    const treeRad = isNarrow ? Math.min(stageW * 0.27, 118) : Math.min(stageW * 0.27, 152);
 
     // 1. 两侧远景松林剪影 + 暖黄小屋微光 + 漂浮暖金散景
     if (stageW > 420) {
@@ -4161,26 +4164,40 @@
     ctx.fill();
     ctx.restore();
 
-    // 11. 统一在最顶层绘制高对比心愿标签
+    // 11. 统一在最顶层绘制高对比心愿标签（防 emoji 错位偏移 + 纵向防重叠间距）
     if (pendingWishTags.length > 0) {
       ctx.save();
       ctx.font = 'bold 11.5px "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      for (let i = 0; i < pendingWishTags.length; i++) {
-        const tag = pendingWishTags[i];
-        const tw = ctx.measureText(tag.text).width + 16;
+      const minY = starY + 38;
+      const maxY = isNarrow ? (stageH - 86) : (stageH - 68);
+      const layoutTags = pendingWishTags.map(function (tag) {
+        const cleanTxt = String(tag.text || '').replace(/[\uFE00-\uFE0F\u200D]/g, '');
+        const measured = ctx.measureText(cleanTxt).width;
+        const tw = Math.max(measured + 22, cleanTxt.length * 12.5 + 16);
         const tx = Math.max(tw / 2 + 10, Math.min(stageW - tw / 2 - 10, tag.x));
-        const ty = Math.max(starY + 36, Math.min(stageH - 68, tag.y));
+        const ty = Math.max(minY, Math.min(maxY, tag.y));
+        return { text: cleanTxt, tw: tw, tx: tx, ty: ty };
+      }).sort(function (a, b) { return a.ty - b.ty; });
+
+      for (let i = 1; i < layoutTags.length; i++) {
+        if (layoutTags[i].ty < layoutTags[i - 1].ty + 27) {
+          layoutTags[i].ty = Math.min(maxY, layoutTags[i - 1].ty + 27);
+        }
+      }
+
+      for (let i = 0; i < layoutTags.length; i++) {
+        const lt = layoutTags[i];
         ctx.fillStyle = '#FFFBF2';
         ctx.strokeStyle = '#C82333';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.roundRect(tx - tw / 2, ty - 11, tw, 22, 11);
+        ctx.roundRect(lt.tx - lt.tw / 2, lt.ty - 11, lt.tw, 22, 11);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#2B1816';
-        ctx.fillText(tag.text, tx, ty + 0.5);
+        ctx.fillText(lt.text, lt.tx, lt.ty + 0.5);
       }
       ctx.restore();
     }
@@ -4357,13 +4374,20 @@
   }
   requestAnimationFrame(stageLoop);
 
-  // 舞台鼠标/触摸交互
+  // 舞台鼠标/触摸交互（防竖向滑屏触发 pointercancel 后卡死旋转）
   let pointerMoved = false;
+  let treeOriginX = 0;
+  let treeOriginY = 0;
+  function stopTreeDrag() {
+    treeDragging = false;
+  }
   stageWrap.addEventListener('pointerdown', function (e) {
     if (stageMode === 'tree') {
       treeDragging = true;
       pointerMoved = false;
       treeDragStartX = e.clientX;
+      treeOriginX = e.clientX;
+      treeOriginY = e.clientY;
     } else {
       const rect = stageWrap.getBoundingClientRect();
       spawnRocket(e.clientX - rect.left, e.clientY - rect.top);
@@ -4371,8 +4395,14 @@
   });
   window.addEventListener('pointermove', function (e) {
     if (!treeDragging) return;
+    const totalDx = Math.abs(e.clientX - treeOriginX);
+    const totalDy = Math.abs(e.clientY - treeOriginY);
+    if (totalDy > totalDx * 1.15 && totalDy > 6) {
+      treeDragging = false;
+      return;
+    }
     const dx = e.clientX - treeDragStartX;
-    if (Math.abs(dx) > 4) pointerMoved = true;
+    if (Math.abs(dx) > 4 || totalDx > 4) pointerMoved = true;
     treeDragStartX = e.clientX;
     treeAngle += dx * 0.011;
     treeSpinVel = dx * 0.005;
@@ -4387,8 +4417,13 @@
         playChimeSfx('bulb');
       }
     }
-    treeDragging = false;
+    stopTreeDrag();
   });
+  window.addEventListener('pointercancel', stopTreeDrag);
+  window.addEventListener('lostpointercapture', stopTreeDrag);
+  window.addEventListener('touchend', stopTreeDrag, { passive: true });
+  window.addEventListener('touchcancel', stopTreeDrag, { passive: true });
+  window.addEventListener('blur', stopTreeDrag);
 
   // =========================================================
   // 主页面渲染（主题、倒计时、拍立得相册、冬日信笺、兑换券）
