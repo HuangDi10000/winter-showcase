@@ -1007,6 +1007,18 @@
             <input class="precision-range" id="sliderTension" type="range" min="0.00" max="1.00" step="0.01" value="0.55" />
           </div>
 
+          <div class="slider-row" style="margin-bottom:22px;">
+            <div class="slider-meta">
+              <label>渲染画质 RENDER QUALITY</label>
+              <b id="valQuality">48 STEPS · 1.5×</b>
+            </div>
+            <div class="mat-tabs" role="tablist" aria-label="渲染画质档位" style="margin-bottom:0;">
+              <button class="mat-btn quality-btn" data-quality="high" type="button">精细</button>
+              <button class="mat-btn quality-btn" data-quality="balanced" type="button">标准</button>
+              <button class="mat-btn quality-btn" data-quality="eco" type="button">流畅</button>
+            </div>
+          </div>
+
           <div class="console-actions">
             <button class="hair-btn is-active" id="pulseTriggerBtn" type="button">激发光脉冲</button>
             <button class="hair-btn" id="resetLabBtn" type="button">重置参数</button>
@@ -1268,7 +1280,15 @@
     pulseOriginY: 0.0,
     soundEnabled: false,
     autoPlay: false,
-    scale: 'pentatonic'
+    scale: 'pentatonic',
+    quality: (window.innerWidth <= 760 || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')) ? 'balanced' : 'high',
+    manualQuality: false
+  };
+
+  const QUALITY_PROFILES = {
+    high: { label: '精细', readout: '48 STEPS · 1.5×', steps: 48, dprCap: 1.5, plateSkip: 1 },
+    balanced: { label: '标准', readout: '36 STEPS · 1.15×', steps: 36, dprCap: 1.15, plateSkip: 1 },
+    eco: { label: '流畅', readout: '24 STEPS · 0.85×', steps: 24, dprCap: 0.85, plateSkip: 2 }
   };
 
   function triggerOpticalPulse(nx, ny) {
@@ -1309,6 +1329,7 @@
     'uniform float uAudioEnergy;',
     'uniform float uPulseTime;',
     'uniform vec2 uPulseOrigin;',
+    'uniform float uMaxSteps;',
     '',
     'mat2 rot2(float a) {',
     '  float c = cos(a); float s = sin(a);',
@@ -1429,6 +1450,7 @@
     '  float t = 0.0;',
     '  bool hit = false;',
     '  for (int i = 0; i < 48; i++) {',
+    '    if (float(i) >= uMaxSteps) break;',
     '    vec3 p = ro + rd * t;',
     '    float d = mapScene(p);',
     '    if (d < 0.002) { hit = true; break; }',
@@ -1531,7 +1553,7 @@
     [
       'uResolution', 'uTime', 'uScrollMorph', 'uPointer', 'uOrbit',
       'uIOR', 'uDispersion', 'uTension', 'uMaterial', 'uLightMode',
-      'uAudioEnergy', 'uPulseTime', 'uPulseOrigin'
+      'uAudioEnergy', 'uPulseTime', 'uPulseOrigin', 'uMaxSteps'
     ].forEach(function (name) {
       glUniforms[name] = gl.getUniformLocation(glProgram, name);
     });
@@ -1541,7 +1563,8 @@
   initWebGL();
 
   function resizeGlCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const profile = QUALITY_PROFILES[STATE.quality] || QUALITY_PROFILES.high;
+    const dpr = Math.min(window.devicePixelRatio || 1, profile.dprCap);
     const w = Math.max(320, Math.floor(window.innerWidth * dpr));
     const h = Math.max(320, Math.floor(window.innerHeight * dpr));
     if (glCanvas.width !== w || glCanvas.height !== h) {
@@ -1552,12 +1575,26 @@
       gl.viewport(0, 0, w, h);
     }
   }
-  resizeGlCanvas();
+
+  function applyQuality(tier, isManual) {
+    const nextTier = QUALITY_PROFILES[tier] ? tier : 'high';
+    STATE.quality = nextTier;
+    if (isManual) STATE.manualQuality = true;
+    const profile = QUALITY_PROFILES[nextTier];
+    document.querySelectorAll('.quality-btn[data-quality]').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-quality') === nextTier);
+    });
+    const valQualityEl = document.getElementById('valQuality');
+    if (valQualityEl) valQualityEl.textContent = profile.readout;
+    resizeGlCanvas();
+  }
+  applyQuality(STATE.quality, false);
   window.addEventListener('resize', resizeGlCanvas);
 
   function renderGlFrame(nowMs) {
     const t = nowMs * 0.001;
     if (gl && glProgram) {
+      const profile = QUALITY_PROFILES[STATE.quality] || QUALITY_PROFILES.high;
       gl.uniform2f(glUniforms.uResolution, glCanvas.width, glCanvas.height);
       gl.uniform1f(glUniforms.uTime, t);
       gl.uniform1f(glUniforms.uScrollMorph, STATE.scrollMorph);
@@ -1571,6 +1608,7 @@
       gl.uniform1f(glUniforms.uAudioEnergy, STATE.audioEnergy);
       gl.uniform1f(glUniforms.uPulseTime, STATE.pulseTime);
       gl.uniform2f(glUniforms.uPulseOrigin, STATE.pulseOriginX, STATE.pulseOriginY);
+      gl.uniform1f(glUniforms.uMaxSteps, profile.steps);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     } else if (fallbackCtx) {
       const w = glCanvas.width, h = glCanvas.height;
@@ -1642,14 +1680,23 @@
   // 02 — 光学实验室参数控制台绑定 & PNG 静帧导出
   // =========================================================
   const matLabels = ['OPTICAL GLASS', 'LIQUID GOLD', 'OBSIDIAN CERAMIC'];
-  document.querySelectorAll('.mat-btn').forEach(function (btn) {
+  document.querySelectorAll('.mat-btn[data-mat]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       STATE.material = Number(btn.getAttribute('data-mat'));
-      document.querySelectorAll('.mat-btn').forEach(function (b) {
+      document.querySelectorAll('.mat-btn[data-mat]').forEach(function (b) {
         b.classList.toggle('is-active', b === btn);
       });
       document.getElementById('consoleMatReadout').textContent = matLabels[STATE.material];
       triggerOpticalPulse(0, 0);
+    });
+  });
+
+  document.querySelectorAll('.quality-btn[data-quality]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const tier = btn.getAttribute('data-quality');
+      applyQuality(tier, true);
+      triggerOpticalPulse(0, 0);
+      showToast('已切换渲染画质：' + (QUALITY_PROFILES[tier] ? QUALITY_PROFILES[tier].label : tier));
     });
   });
 
@@ -1684,7 +1731,7 @@
     STATE.ior = 1.52;
     STATE.dispersion = 0.46;
     STATE.tension = 0.55;
-    document.querySelectorAll('.mat-btn').forEach(function (b, idx) {
+    document.querySelectorAll('.mat-btn[data-mat]').forEach(function (b, idx) {
       b.classList.toggle('is-active', idx === 0);
     });
     document.getElementById('consoleMatReadout').textContent = matLabels[0];
@@ -1694,6 +1741,10 @@
   });
 
   function downloadCanvasPng(canvas, filename) {
+    if (/MicroMessenger/i.test(navigator.userAgent || '')) {
+      showToast('微信内不支持直接下载，请点右上角「···」在浏览器中打开后再导出 PNG');
+      return;
+    }
     const a = document.createElement('a');
     a.href = canvas.toDataURL('image/png');
     a.download = filename;
@@ -2207,11 +2258,48 @@
   }
 
   // =========================================================
-  // 单一主动画循环（统筹 WebGL 雕塑、图版、竖琴与遥测读数）
+  // 单一主动画循环（统筹 WebGL 雕塑、图版、竖琴、遥测读数与自动 FPS 保护）
   // =========================================================
   const teleAzEl = document.getElementById('teleAzimuth');
+  let frameIndex = 0;
+  let fpsFrames = 0;
+  let fpsWindowStart = performance.now();
+  let lowFpsStreak = 0;
+
+  document.addEventListener('visibilitychange', function () {
+    fpsFrames = 0;
+    fpsWindowStart = performance.now();
+    lowFpsStreak = 0;
+  });
+
   function mainLoop(nowMs) {
     const tSec = nowMs * 0.001;
+    const profile = QUALITY_PROFILES[STATE.quality] || QUALITY_PROFILES.high;
+    frameIndex++;
+
+    if (document.visibilityState === 'visible') {
+      fpsFrames++;
+      const elapsed = nowMs - fpsWindowStart;
+      if (elapsed >= 1200) {
+        const fps = (fpsFrames * 1000) / elapsed;
+        fpsFrames = 0;
+        fpsWindowStart = nowMs;
+        if (!STATE.manualQuality && fps < 24) {
+          lowFpsStreak++;
+          if (lowFpsStreak >= 2) {
+            lowFpsStreak = 0;
+            const nextTier = STATE.quality === 'high' ? 'balanced' : (STATE.quality === 'balanced' ? 'eco' : '');
+            if (nextTier) {
+              applyQuality(nextTier, false);
+              showToast('检测到帧率偏低，已自动切换至「' + QUALITY_PROFILES[nextTier].label + '」渲染档位');
+            }
+          }
+        } else {
+          lowFpsStreak = 0;
+        }
+      }
+    }
+
     STATE.scrollMorph += (STATE.targetMorph - STATE.scrollMorph) * 0.08;
     if (!glDragging) {
       STATE.orbitYaw += STATE.orbitVelYaw;
@@ -2223,8 +2311,10 @@
     teleAzEl.textContent = String(deg).padStart(3, '0') + '°';
 
     renderGlFrame(nowMs);
-    for (let i = 0; i < 4; i++) {
-      renderPlate(i, plateCanvases[i], tSec);
+    if (profile.plateSkip <= 1 || (frameIndex % profile.plateSkip) === 0) {
+      for (let i = 0; i < 4; i++) {
+        renderPlate(i, plateCanvases[i], tSec);
+      }
     }
     if (activeModalPlate >= 0) {
       renderPlate(activeModalPlate, modalCanvas, tSec);
