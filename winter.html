@@ -1905,6 +1905,86 @@
       padding: 4px 10px;
     }
   }
+
+  /* 微信内置浏览器导出引导提示与遮罩 */
+  .wx-inline-notice {
+    display: none;
+    background: #FFF0E6;
+    border: 1.5px solid #D97A54;
+    color: #5A2216;
+    border-radius: 12px;
+    padding: 11px 13px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .wx-inline-notice strong {
+    color: #8F1D2C;
+  }
+  .wx-guide-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    background: rgba(18, 9, 9, 0.8);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .wx-guide-backdrop.is-open {
+    display: flex;
+  }
+  .wx-guide-arrow {
+    position: fixed;
+    top: 14px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    color: #FFE4A3;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    pointer-events: none;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+  }
+  .wx-guide-card {
+    max-width: 380px;
+    width: 100%;
+    border-radius: 20px;
+    padding: 22px 20px;
+    background: #FFFBF4;
+    color: #361C18;
+    border: 1.5px solid #E4BA6C;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+  .wx-guide-title {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 900;
+    color: #7D1B27;
+  }
+  .wx-guide-sub {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    color: #6B4E46;
+    word-break: break-all;
+  }
+  .wx-guide-steps {
+    margin: 0 0 16px;
+    padding-left: 18px;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: #3D231E;
+  }
+  .wx-guide-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
 </style>
 </head>
 <body data-theme="velvet">
@@ -2444,6 +2524,10 @@
 
       <!-- Tab 5: 导出与备份 -->
       <div class="studio-pane" data-studio-pane="export">
+        <div class="wx-inline-notice" id="wxExportInlineNotice">
+          <strong>提示：当前在微信内置浏览器中打开</strong><br />
+          微信会拦截网页直接保存 HTML 文件。改好内容后，请点右上角 <strong>「···」→「在 Safari / 默认浏览器中打开」</strong>，再点下方导出按钮即可正常保存成品。
+        </div>
         <div style="background:#FFF4E0;border:1.5px solid #E4BA6C;border-radius:14px;padding:16px;margin-bottom:16px;">
           <div style="font-weight:900;font-size:15px;margin-bottom:6px;">🎁 一键生成发给 TA 的纯净单文件</div>
           <p style="margin:0 0 12px;font-size:13px;color:#5D4138;line-height:1.55;">
@@ -2470,6 +2554,29 @@
 </div>
 
 <div class="studio-toast" id="studioToast"></div>
+
+<div class="wx-guide-backdrop" id="wxGuideModal" role="dialog" aria-modal="true" aria-label="微信浏览器导出引导">
+  <div class="wx-guide-arrow" aria-hidden="true">
+    <svg width="56" height="48" viewBox="0 0 56 48" fill="none">
+      <path d="M8 42 C 26 36, 38 24, 46 6" stroke="#FFE4A3" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 5"/>
+      <path d="M36 9 L46 5 L49 16" stroke="#FFE4A3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>点右上角 ···</span>
+  </div>
+  <div class="wx-guide-card">
+    <h4 class="wx-guide-title">请在外部浏览器中导出文件</h4>
+    <p class="wx-guide-sub" id="wxGuideFileLabel">微信内置浏览器会拦截直接保存本地文件</p>
+    <ol class="wx-guide-steps">
+      <li>点击微信右上角 <strong>「···」</strong></li>
+      <li>选择 <strong>「在 Safari / 默认浏览器中打开」</strong></li>
+      <li>在外部浏览器里重新点击导出，即可正常保存成品</li>
+    </ol>
+    <div class="wx-guide-actions">
+      <button class="action-btn primary" id="wxCopyLinkBtn" type="button">📋 复制当前链接</button>
+      <button class="action-btn" id="wxCloseGuideBtn" type="button">我知道了</button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -4975,7 +5082,58 @@
     showToast('已切回内置八音盒编曲');
   });
 
+  function isWeChatBrowser() {
+    return /MicroMessenger/i.test(navigator.userAgent || '');
+  }
+
+  const wxGuideModal = document.getElementById('wxGuideModal');
+  const wxGuideFileLabel = document.getElementById('wxGuideFileLabel');
+  const wxExportInlineNotice = document.getElementById('wxExportInlineNotice');
+
+  function openWxExportGuide(filename) {
+    if (wxGuideFileLabel) {
+      wxGuideFileLabel.textContent = filename
+        ? ('微信内无法直接保存「' + filename + '」')
+        : '微信内置浏览器会拦截直接保存本地文件';
+    }
+    if (wxGuideModal) wxGuideModal.classList.add('is-open');
+  }
+
+  function closeWxExportGuide() {
+    if (wxGuideModal) wxGuideModal.classList.remove('is-open');
+  }
+
+  document.getElementById('wxCloseGuideBtn').addEventListener('click', closeWxExportGuide);
+  wxGuideModal.addEventListener('click', function (e) {
+    if (e.target === wxGuideModal) closeWxExportGuide();
+  });
+  document.getElementById('wxCopyLinkBtn').addEventListener('click', function () {
+    const urlText = window.location.href;
+    function fallbackCopy() {
+      const ta = document.createElement('textarea');
+      ta.value = urlText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      showToast('🔗 链接已复制，请粘贴到 Safari 或系统浏览器打开');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(urlText).then(function () {
+        showToast('🔗 链接已复制，请粘贴到 Safari 或系统浏览器打开');
+      }, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  });
+
   function triggerDownload(filename, content, mime) {
+    if (isWeChatBrowser()) {
+      openWxExportGuide(filename);
+      return false;
+    }
     const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -4985,18 +5143,22 @@
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1200);
+    return true;
   }
 
   document.getElementById('exportPureGiftBtn').addEventListener('click', function () {
     const html = buildPureGiftHtml(CONFIG);
     const safeName = (CONFIG.recipient || '你').replace(/[\\/:*?"<>|]/g, '_');
-    triggerDownload('致' + safeName + '_暖冬回忆馆.html', html, 'text/html;charset=utf-8');
-    showToast('🎁 已导出纯净单文件：致' + safeName + '_暖冬回忆馆.html');
+    const filename = '致' + safeName + '_暖冬回忆馆.html';
+    if (triggerDownload(filename, html, 'text/html;charset=utf-8')) {
+      showToast('🎁 已导出纯净单文件：' + filename);
+    }
   });
 
   document.getElementById('exportJsonBtn').addEventListener('click', function () {
-    triggerDownload('暖冬回忆馆配置备份.json', JSON.stringify(CONFIG, null, 2), 'application/json;charset=utf-8');
-    showToast('💾 已导出 JSON 备份');
+    if (triggerDownload('暖冬回忆馆配置备份.json', JSON.stringify(CONFIG, null, 2), 'application/json;charset=utf-8')) {
+      showToast('💾 已导出 JSON 备份');
+    }
   });
 
   document.getElementById('importJsonInput').addEventListener('change', function (e) {
@@ -5036,6 +5198,9 @@
     renderLetter(false);
     renderCoupons();
     loadSavedReply();
+    if (wxExportInlineNotice && isWeChatBrowser()) {
+      wxExportInlineNotice.style.display = 'block';
+    }
   }
 
   initAllViews();
